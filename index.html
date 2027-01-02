@@ -140,9 +140,12 @@ article{position:relative}
 .filters .on svg{color:white}
 @media(max-width:1050px){.row.filters .group{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}.row.filters{position:relative}.row.filters .group button,.row.filters .sort{flex-direction:column;height:70px;border-radius:16px;padding:4px 0;gap:3px;font-size:clamp(12px,3.5vw,14px)}.row.filters .sort{position:absolute;right:0;bottom:0;width:calc((100% - 18px)/4)}.row.filters .sort span{display:none}.row.filters .sort:after{content:'排序'}}
 @media(min-width:1051px){.row.filters .group button{padding-inline:10px;font-size:14px}.row.filters .group{gap:5px}}
+.region{margin:20px 0 12px;flex-wrap:wrap;gap:6px}.region select{padding:7px 16px;background:var(--soft);color:var(--primary);width:auto}.region span,.source{font-size:14px;color:var(--muted)}.source{padding-block:24px}a{color:var(--primary);text-underline-offset:4px}.bottom a{font-size:14px;font-weight:700}.bottom button{padding-inline:14px}.more{display:block;margin:24px auto}article{display:flex;flex-direction:column;min-width:0}.info{display:flex;flex-direction:column;flex:1;overflow-wrap:anywhere}.info .bottom{margin-top:auto}.info p:last-of-type{margin-bottom:18px}.info h2{font-size:21px;line-height:1.45}.info>.row:first-child{align-items:flex-start}
+@media(max-width:420px){.region span{font-size:12px}.region select{padding-inline:10px}.bottom button{font-size:14px;min-width:0;padding-inline:11px}}
 </style>
 <header><div class="wrap row"><button class="logo" onclick="go(0)" aria-label="散場隊友 BackTogether 首頁"><picture><source media="(max-width:790px)" srcset="assets/logo-h02.png"><img src="assets/logo-h01.png" alt="散場隊友 BackTogether"></picture></button><nav aria-label="主要導覽"></nav><button class="plain" id="help" onclick="help()">同行指南</button></div></header>
-<main class="wrap"></main><footer><div class="wrap row"><span>BackTogether · 互動展示版</span><span>活動與隊友皆為模擬資料</span></div></footer><dialog></dialog>
+<main class="wrap"><noscript>請啟用 JavaScript 瀏覽活動。</noscript></main><div class="wrap source">活動來源　<a href="https://data.gov.tw/dataset/6012">文化部開放資料</a>及各主辦單位 · 日期含進行中活動，實際場次與休館日請見活動資訊。</div><footer><div class="wrap row"><span>BackTogether · 互動展示版</span><span>活動依主辦公告為準 · 同行為模擬體驗</span></div></footer><dialog></dialog>
+<script src="events.js"></script>
 <script>
 const $=s=>document.querySelector(s),d=$('dialog'),paths=[
 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.5 5.5L8 16l2.5-5.5z',
@@ -154,41 +157,42 @@ const $=s=>document.querySelector(s),d=$('dialog'),paths=[
 'M12 3l9 4v5q0 6-9 10-9-4-9-10V7zM8 12l3 3 5-6',
 'M11 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 21a6 6 0 0 1 12 0M15 4a4 4 0 0 1 0 8m2 3q5 1 5 6',
 'M3 10l2-7m5 10 8-8m-5 15 8-2']
-const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>',events=[
- // 收藏和同行紀錄使用陣列索引，新增活動時請往後追加。
- ['星空音樂祭','07/18（六）18:00','台中洲際棒球場','music',18,'21:30','音樂祭'],
- ['台中同人誌交流會','08/22（六）10:00','臺中國際展覽館','comic',12,'16:30','同人展'],
- ['夏夜巡迴演唱會','08/08（六）19:00','台中圓滿戶外劇場','concert',24,'21:40','演唱會'],
- ['台中設計生活展','09/05（六）10:00','臺中國際會展中心','expo',9,'17:30','主題展覽'],
- ['台中棒球交流賽','09/19（六）17:00','台中洲際棒球場','baseball',16,'20:30','運動賽事'],
- ['秋夜河畔燈節','10/10（六）17:30','台中柳川水岸','lantern',21,'21:00','大型節慶']
-],tabs=['探索活動','我的收藏','我的同行'],cats=['全部','演唱會','同人展','音樂祭','主題展覽','運動賽事','大型節慶'],places=['台中火車站','高鐵台中站','朝馬轉運站']
+const icon=i=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>',tabs=['探索活動','我的收藏','我的同行'],cats=['全部','演唱會','同人展','音樂祭','主題展覽','運動賽事','大型節慶'],places=['鄰近車站','公車站','接駁候車區']
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}), until=new Date(Date.parse(today)+89*86400000).toISOString().slice(0,10)
+const md=x=>x.slice(5).replace('-','/')
+const data=catalog.filter(r=>r[5]<=until&&r[6]>=today&&cats.includes(r[1])&&/^https:\/\//.test(r[7]))
+const events=data.map(([key,type,name,city,venue,a,b,url])=>[esc(name),a<today?'進行中 · 至 '+md(b):md(a)+(b===a?'':' – '+md(b)),esc(city+' · '+venue),['','concert','comic','music','expo','baseball','lantern'][cats.indexOf(type)],0,'散場後',type])
+const cities=[...new Set(data.map(r=>r[3]))].sort((a,b)=>a.localeCompare(b,'zh-TW'))
+let area='',limit=8
+function areaBar(n){return '<div class="row region"><select aria-label="活動縣市" onchange="area=this.value;limit=8;render()"><option value="">全台灣</option>'+cities.map(c=>'<option '+(area===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select><span aria-live="polite">'+md(today)+' – '+md(until)+'　·　'+n+' 場</span></div>'}
+function resetFilters(){cat=0;area='';limit=8;render()}
 let page=0,cat=0,order=0,s={fav:[],trip:null,done:[]}
-try{s=JSON.parse(localStorage.btDemo)||s}catch{}
-function save(){try{localStorage.btDemo=JSON.stringify(s)}catch{}render()}
-function go(n){page=n;cat=0;d.close();render();scrollTo(0,0)}
-function fav(i){s.fav=s.fav.includes(i)?s.fav.filter(x=>x!==i):[...s.fav,i];save()}
+try{s=JSON.parse(localStorage.btEventsV3)||s}catch{}
+function save(){try{localStorage.btEventsV3=JSON.stringify(s)}catch{}render()}
+function go(n){page=n;area='';limit=8;cat=0;d.close();render();scrollTo(0,0)}
+function fav(i){i=data[i][0];s.fav=s.fav.includes(i)?s.fav.filter(x=>x!==i):[...s.fav,i];save()}
 $('#help').innerHTML=icon(6)+'同行指南'
 function render(){
 $('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(page===i?'on':'')+'" onclick="go('+i+')">'+icon(i)+t+'</button>').join('')
-let list=events.map((_,i)=>i).filter(i=>(page===0||s.fav.includes(i))&&(!cat||cats[cat]===events[i][6]))
-list.sort((a,b)=>events[a][1].localeCompare(events[b][1]))
+let list=events.map((_,i)=>i).filter(i=>(page===0||s.fav.includes(data[i][0]))&&(!area||data[i][3]===area)&&(!cat||cats[cat]===events[i][6]))
+list.sort((a,b)=>data[a][5].localeCompare(data[b][5]))
 if(order)list.reverse()
-$('main').innerHTML=(page===0?'<section class="hero" aria-label="品牌主視覺"><div class="hero-copy"><p class="hero-title">散場後，<br><strong>一起走。</strong></p><p>讓回家的路，多一份陪伴。</p></div><div class="hero-art" aria-hidden="true"></div></section>':'')+'<h1>'+tabs[page]+'</h1><p>'+['散場後，找個順路的隊友一起回家。','把想去的活動收在這裡。','查看集合資訊與同行紀錄。'][page]+'</p>'+(page===2?historyView():`<div class="row filters"><div class="group">${cats.map((t,i)=>'<button class="'+(cat===i?'on':'')+'" aria-pressed="'+(cat===i)+'" onclick="cat='+i+';render()">'+categoryIcon(i)+t+'</button>').join('')}</div><button class="sort" aria-label="活動排序" onclick="sortBox()">${icon(5)}<span>${order?'日期由晚到早':'日期由早到晚'}</span></button></div><div class="grid">${list.map(card).join('')||empty('尚無收藏活動','點選活動旁的書籤，就能在這裡找到它。')}</div>`)}
+$('main').innerHTML=(page===0?'<section class="hero" aria-label="品牌主視覺"><div class="hero-copy"><p class="hero-title">散場後，<br><strong>一起走。</strong></p><p>讓回家的路，多一份陪伴。</p></div><div class="hero-art" aria-hidden="true"></div></section>':'')+'<h1>'+tabs[page]+'</h1><p>'+['未來 90 天，找一場想去的活動。','把想去的活動收在這裡。','查看集合資訊與同行紀錄。'][page]+'</p>'+(page===2?historyView():`${areaBar(list.length)}<div class="row filters"><div class="group">${cats.map((t,i)=>'<button class="'+(cat===i?'on':'')+'" aria-pressed="'+(cat===i)+'" onclick="limit=8;cat='+i+';render()">'+categoryIcon(i)+t+'</button>').join('')}</div><button class="sort" aria-label="活動排序" onclick="sortBox()">${icon(5)}<span>${order?'日期由晚到早':'日期由早到晚'}</span></button></div><div class="grid">${list.slice(0,limit).map(card).join('')||(area||cat?'<div class="empty"><h2>這個範圍暫無活動</h2><button onclick="resetFilters()">清除篩選</button></div>':page?empty('尚無近期收藏','點選活動旁的書籤，就能在這裡找到它。'):empty('近期暫無活動','請稍後再來看看。'))}</div>${list.length>limit?'<button class="more" onclick="limit+=8;render()">查看更多活動</button>':''}`)}
 function categoryIcon(i){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+["M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z","M10 8a5 5 0 1 0 10 0 5 5 0 1 0-10 0M10 9 3 19l2 2 10-8M12 5l6 6","M12 7Q8 4 3 5v14q5-1 9 2 4-3 9-2V5q-5-1-9 2v14M6 9l3 1m-3 3 3 1M15 11h3","M9 17V6l11-2v11M9 10l11-2M9 17a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0","M3 5h18v14H3zM4 17l5-6 4 4 3-3 5 5M15 9h.2","M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M4 8q9 0 12 12M8 4q0 9 12 12M6 18 18 6","M9 3h6v3H9zM9 6C2 9 5 18 10 18h4c5 0 8-9 1-12M9 18v2h6v-2M12 20v2M11 6q-4 6 0 12m2-12q4 6 0 12"][i]+'"/><circle cx="20" cy="4" r="2.6" fill="#F29A72" stroke="none"/></svg>'}
 function empty(a,b){return '<div class="empty"><h2>'+a+'</h2><p>'+b+'</p><button class="primary" onclick="go(0)">探索活動</button></div>'}
-function card(i){let [title,time,loc,img,n]=events[i],f=s.fav.includes(i);return `<article><span class="category">${events[i][6]}</span><img src="${img}.webp" alt="${title}插畫"><div class="info"><div class="row"><h2>${title}</h2><button class="plain ${f?'saved':''}" aria-label="${f?'取消收藏':'收藏'}${title}" aria-pressed="${f}" onclick="fav(${i})">${icon(1)}</button></div><p>${icon(3)}${time}</p><p>${icon(4)}${loc}</p><div class="row bottom"><span>${icon(7)}${n} 人正在找隊友</span><button class="primary" onclick="start(${i})">${s.trip?'查看目前同行':'找隊友'}</button></div></div></article>`}
+function card(i){let [title,time,loc,img,n]=events[i],f=s.fav.includes(data[i][0]);return `<article><span class="category">${events[i][6]}</span><img src="${img}.webp" alt="${title}插畫"><div class="info"><div class="row"><h2>${title}</h2><button class="plain ${f?'saved':''}" aria-label="${f?'取消收藏':'收藏'}${title}" aria-pressed="${f}" onclick="fav(${i})">${icon(1)}</button></div><p>${icon(3)}${time}</p><p>${icon(4)}${loc}</p><div class="row bottom"><a target="_blank" rel="noopener noreferrer" href="${esc(data[i][7])}">活動資訊 ↗</a><button class="primary" onclick="start(${i})">${s.trip?'查看目前同行':'模擬找隊友'}</button></div></div></article>`}
 function box(title,body,tag='BackTogether'){d.innerHTML=`<div class="row"><small>${tag}</small><button aria-label="關閉" class="plain" onclick="d.close()">✕</button></div><h2>${title}</h2>${body}`;if(!d.open)d.showModal();d.scrollTop=0}
 function btn(t,a,c='primary'){return '<button class="'+c+'" onclick="'+a+'">'+t+'</button>'}
-function sortBox(){box('活動排序',['日期由早到晚','日期由晚到早'].map((t,i)=>btn(t,'order='+i+';render();d.close()','option '+(order===i?'on':''))).join(''))}
+function sortBox(){box('活動排序',['日期由早到晚','日期由晚到早'].map((t,i)=>btn(t,'limit=8;order='+i+';render();d.close()','option '+(order===i?'on':''))).join(''))}
 function help(){box('怎麼一起回家？','<p>選擇活動和返程車站，邀請同方向的隊友。雙方確認後，在公開地點碰面，一起走到車站或搭乘大眾運輸。</p><div class="note"><b>保護自己的隱私</b><p>不用提供住址或電話。請在人多明亮的地方集合，如有不適，隨時可以結束同行。</p></div><p>這是模擬體驗，不會聯絡真人或安排車輛。紀錄僅保留在此瀏覽器。</p>'+btn('知道了','d.close()'))}
 let id=0,dest=0,buddy=0
 const people=[['小晴','背著黃色帆布袋，想慢慢走。'],['阿澄','會帶小行李箱，想一起搭公車。'],['米米','拿著藍色提袋，散場就出發。']]
-function start(i,back=false){if(s.trip)return trip();id=i;if(!back)dest=0;let e=events[i];box(e[0],`<p class="meta">${icon(4)}${e[2]}</p><p class="meta">${icon(3)}預計 ${e[5]} 集合</p><label for="place">散場後想去哪裡？</label><select id="place" onchange="dest=this.selectedIndex">${places.map((p,j)=>'<option '+(j===dest?'selected':'')+'>'+p+'</option>').join('')}</select><p>選擇轉乘站即可，不需要填寫住址。</p>`+btn('尋找順路隊友','showBuddies()'),'模擬同行 · 返程方向')}
+function start(i,back=false){if(s.trip)return trip();id=i;if(!back)dest=0;let e=events[i];box(e[0],`<p class="meta">${icon(4)}${e[2]}</p><p class="meta">${icon(3)}${e[5]}集合（模擬）</p><label for="place">散場後想去哪裡？</label><select id="place" onchange="dest=this.selectedIndex">${places.map((p,j)=>'<option '+(j===dest?'selected':'')+'>'+p+'</option>').join('')}</select><p>選擇轉乘站即可，不需要填寫住址。</p>`+btn('尋找順路隊友','showBuddies()'),'模擬同行 · 返程方向')}
 function showBuddies(){box('一起去'+places[dest],people.map((p,i)=>i===dest?'':btn('<i>'+p[0][0]+'</i><div>'+p[0]+'<span>'+p[1]+'</span></div>','invite('+i+')','option')).join('')+btn('變更方向','start(id,true)','link wide'),'選擇隊友 · '+events[id][5]+' 集合')}
 function invite(i){buddy=i;box('邀請'+people[i][0]+'同行？','<p>'+events[id][2]+' 出發，前往'+places[dest]+'。</p><p>這是模擬邀請，隊友會自動接受。</p>'+btn('送出邀請','accept()')+btn('返回隊友列表','showBuddies()','link wide'))}
-function accept(){s.trip={i:id,dest,buddy,walking:false};save();trip()}
-function detail(t){return '<div class="note"><b>'+events[t.i][0]+' · '+people[t.buddy][0]+'</b><p>'+events[t.i][5]+' 在會場正門服務台集合</p><p>返程方向　'+places[t.dest]+'</p></div>'}
+function accept(){s.trip={name:data[id][2],dest,buddy,walking:false};save();trip()}
+function detail(t){return '<div class="note"><b>'+esc(t.name)+' · '+people[t.buddy][0]+'</b><p>散場後於公開地點集合（模擬）</p><p>返程方向　'+places[t.dest]+'</p></div>'}
 function trip(){let t=s.trip;box(t.walking?'同行中':'已確認同行隊友',detail(t)+'<p>'+(t.walking?'抵達目的地後，記得結束同行。':people[t.buddy][1]+' 請在見面後再確認出發。')+'</p>'+btn(t.walking?'結束同行':'已碰面，一起出發',t.walking?'feedback()':'s.trip.walking=true;save();trip()')+btn('取消同行','cancelTrip()','link wide'),'目前的同行 · 模擬體驗')}
 function cancelTrip(){box('確定取消這次同行？',btn('確認取消','s.trip=null;save();d.close()')+btn('保留同行','trip()','link wide'))}
 function feedback(){box('這次同行還順利嗎？',['很順利','普通','不太順利','略過回饋'].map(t=>btn(t,"finish('"+t+"')",'option')).join(''))}
@@ -196,3 +200,4 @@ function finish(t){s.done.unshift({...s.trip,t});s.trip=null;save();box('同行�
 function historyView(){return (s.trip?detail(s.trip)+btn(s.trip.walking?'繼續同行':'查看集合資訊','trip()'):empty('目前沒有同行安排','選一場活動，找找順路的隊友。'))+s.done.map(t=>detail(t)+'已結束 · '+t.t).join('')}
 render()
 </script></html>
+
