@@ -1,0 +1,36 @@
+name: Refresh public events
+on:
+  schedule:
+    - cron: '23 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: events-refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Refresh and validate
+        run: python3 refresh.py
+      - name: Prepare data review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if git diff --quiet -- events.js; then exit 0; fi
+          branch=bot/events-refresh
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            echo "Existing review branch pending. Merge and delete it before the next refresh."
+            exit 1
+          fi
+          git switch -c "$branch"
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add events.js
+          git commit -m '更新文化部活動清單'
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title '活動資料每日更新' --body '請核對日期與來源後合併，並刪除更新分支。'
